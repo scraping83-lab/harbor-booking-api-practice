@@ -85,8 +85,28 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /airports:
+    get:
+      tags: [Flights]
+      summary: List served airports
+      description: Returns every airport the network serves, with its city.
+      responses:
+        "200":
+          description: Airports
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Airport" }
 components:
   schemas:
+    Airport:
+      type: object
+      required: [code, city]
+      properties:
+        code: { type: string, example: "ORD" }
+        city: { type: string, example: "Chicago" }
+
     Flight:
       type: object
       required: [flightNumber, from, to, departure, price]
@@ -112,6 +132,7 @@ components:
         passengerName: { type: string, example: "Ada Lovelace" }
         passportNumber: { type: string, example: "P-000-1042" }
         status: { type: string, enum: [confirmed, cancelled], example: confirmed }
+        mealPreference: { type: string, example: "vegetarian" }
     Error:
       type: object
       required: [code, message]
