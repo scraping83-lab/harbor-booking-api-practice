@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: Harbor Travel Booking API
+  version: 1.4.0
+  description: Flight search and booking for the Harbor Travel partner network.
+  contact:
+    name: API support
+    email: api@harbor-travel.example
+  license:
+    name: Internal
+servers:
+  - url: https://api.harbor-travel.example/v1
+tags:
+  - name: Flights
+  - name: Bookings
+paths:
+  /flights/search:
+    get:
+      operationId: search-flights
+      tags: [Flights]
+      summary: Search flights between two airports on a date
+      description: Returns the flights operating between the two airports on the given date, cheapest first.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, example: "ORD" }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, example: "AUS" }
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date, example: "2027-03-14" }
+      responses:
+        "200":
+          description: Matching flights
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Flight" }
+  /bookings:
+    post:
+      operationId: create-booking
+      tags: [Bookings]
+      summary: Book a flight for a passenger
+      description: Creates a confirmed booking for one passenger on a flight from the search results.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookingRequest" }
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /bookings/{id}:
+    get:
+      operationId: get-booking
+      tags: [Bookings]
+      summary: Look up a booking
+      description: Returns one booking by its id, including its current status.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, example: "B-1042" }
+      responses:
+        "200":
+          description: The booking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+components:
+  schemas:
+    Flight:
+      type: object
+      required: [flightNumber, from, to, departure, price]
+      properties:
+        flightNumber: { type: string, example: "HT-212" }
+        from: { type: string, example: "ORD" }
+        to: { type: string, example: "AUS" }
+        departure: { type: string, format: date-time }
+        price: { type: number, format: double, example: 189.5 }
+    BookingRequest:
+      type: object
+      required: [flightNumber, passengerName, passportNumber]
+      properties:
+        flightNumber: { type: string, example: "HT-212" }
+        passengerName: { type: string, example: "Ada Lovelace" }
+        passportNumber: { type: string, example: "P-000-1042" }
+    Booking:
+      type: object
+      required: [id, flightNumber, passengerName, passportNumber, status]
+      properties:
+        id: { type: string, example: "B-1042" }
+        flightNumber: { type: string, example: "HT-212" }
+        passengerName: { type: string, example: "Ada Lovelace" }
+        passportNumber: { type: string, example: "P-000-1042" }
+        status: { type: string, enum: [confirmed, cancelled], example: confirmed }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: "invalid_request" }
+        message: { type: string, example: "passportNumber is required" }

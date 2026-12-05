@@ -1,0 +1,42 @@
+name: Contract gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Lint the spec
+        run: npx --yes @stoplight/spectral-cli@6.17.1 lint openapi.yaml --fail-severity=warn
+      - name: Install oasdiff
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://github.com/oasdiff/oasdiff/releases/download/v1.42.0/oasdiff_1.42.0_linux_amd64.tar.gz | tar -xz -C "$HOME/bin"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Compare against main
+        run: |
+          git show origin/main:openapi.yaml > base.yaml
+          oasdiff breaking base.yaml openapi.yaml --fail-on ERR | tee report.txt || true
+      - name: Comment the report on the pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const report = require('fs').readFileSync('report.txt', 'utf8').trim();
+            const breaking = report.split('\n').filter((line) => line.startsWith('error'));
+            const body = breaking.length
+              ? `### Contract check\nBreaking changes detected (${breaking.length}):\n\`\`\`\n${report}\n\`\`\``
+              : `### Contract check\nNo breaking changes.\n\`\`\`\n${report || 'clean'}\n\`\`\``;
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            if (breaking.length) core.setFailed(`${breaking.length} breaking change(s)`);
