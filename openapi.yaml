@@ -87,6 +87,7 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
   /airports:
     get:
+      operationId: list-airports
       tags: [Flights]
       summary: List served airports
       description: Returns every airport the network serves, with its city.
