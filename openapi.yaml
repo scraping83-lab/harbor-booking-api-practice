@@ -105,12 +105,11 @@ components:
         passportNumber: { type: string, example: "P-000-1042" }
     Booking:
       type: object
-      required: [id, flightNumber, passengerName, passportNumber, status]
+      required: [id, flightNumber, passengerName, status]
       properties:
         id: { type: string, example: "B-1042" }
         flightNumber: { type: string, example: "HT-212" }
         passengerName: { type: string, example: "Ada Lovelace" }
-        passportNumber: { type: string, example: "P-000-1042" }
         status: { type: string, enum: [confirmed, cancelled], example: confirmed }
     Error:
       type: object
